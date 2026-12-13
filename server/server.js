@@ -3,6 +3,9 @@ const cors = require('cors');
 const dotenv = require('dotenv');
 const connectDB = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
+const categoryRoutes = require('./routes/categoryRoutes');
+const transactionRoutes = require('./routes/transactionRoutes');
+const budgetRoutes = require('./routes/budgetRoutes');
 
 dotenv.config();
 
@@ -35,6 +38,9 @@ app.get('/api/health', (req, res) => {
 
 // Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/categories', categoryRoutes);
+app.use('/api/transactions', transactionRoutes);
+app.use('/api/budgets', budgetRoutes);
 
 // 404 handler
 app.use((req, res) => {
@@ -46,6 +52,10 @@ app.use((err, req, res, _next) => {
   if (err.name === 'ValidationError') {
     const messages = Object.values(err.errors).map((e) => e.message);
     return res.status(400).json({ message: messages[0] || 'Validation failed', errors: messages });
+  }
+
+  if (err.name === 'CastError') {
+    return res.status(400).json({ message: 'Invalid resource ID format' });
   }
 
   if (err.code === 11000) {
