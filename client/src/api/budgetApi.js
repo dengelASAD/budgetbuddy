@@ -19,3 +19,7 @@ export const fetchBudgets = (params) => api.get('/budgets', { params }).then((r)
 export const upsertBudget = (payload) => api.post('/budgets', payload).then((r) => r.data);
 export const updateBudget = (id, payload) => api.put(`/budgets/${id}`, payload).then((r) => r.data);
 export const deleteBudget = (id) => api.delete(`/budgets/${id}`).then((r) => r.data);
+
+// Reports
+export const fetchReportSummary = (params) =>
+  api.get('/reports/summary', { params }).then((r) => r.data);

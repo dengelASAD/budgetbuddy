@@ -22,8 +22,16 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const status = error.response?.status;
+    const reqUrl = error.config?.url || '';
+    const isAuthAttempt = reqUrl.includes('/auth/login') || reqUrl.includes('/auth/register');
+
+    if (status === 401 && !isAuthAttempt) {
+      const hadToken = Boolean(localStorage.getItem(TOKEN_KEY));
       localStorage.removeItem(TOKEN_KEY);
+      if (hadToken) {
+        window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+      }
     }
     return Promise.reject(error);
   }

@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
+import toast from 'react-hot-toast';
 import { X } from 'lucide-react';
 import { useBudget } from '../context/BudgetContext';
 import { toDateInputValue } from '../utils/constants';
 
-const TransactionModal = ({ isOpen, onClose, initialData = null }) => {
+const MAX_AMOUNT = 9999999999.99;
+
+const TransactionModal = ({ isOpen, onClose, initialData = null, onSaved }) => {
   const { categories, addTransaction, editTransaction } = useBudget();
   const isEditing = Boolean(initialData);
 
@@ -12,8 +15,11 @@ const TransactionModal = ({ isOpen, onClose, initialData = null }) => {
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(toDateInputValue());
   const [description, setDescription] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const todayString = toDateInputValue(new Date());
 
   const filteredCategories = useMemo(
     () => categories.filter((c) => c.type === type),
@@ -37,6 +43,7 @@ const TransactionModal = ({ isOpen, onClose, initialData = null }) => {
       setDate(toDateInputValue());
       setDescription('');
     }
+    setFieldErrors({});
     setError('');
   }, [isOpen, initialData, categories]);
 
@@ -44,27 +51,49 @@ const TransactionModal = ({ isOpen, onClose, initialData = null }) => {
     setType(nextType);
     const matching = categories.filter((c) => c.type === nextType);
     setCategoryId(matching[0]?._id || '');
+    setFieldErrors({});
     if (error) setError('');
+  };
+
+  const clearFieldError = (field) => {
+    if (fieldErrors[field]) {
+      setFieldErrors((prev) => ({ ...prev, [field]: '' }));
+    }
   };
 
   if (!isOpen) return null;
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const validate = () => {
+    const nextErrors = {};
     const numericAmount = Number(amount);
 
     if (!categoryId) {
-      setError('Please select a category.');
-      return;
+      nextErrors.categoryId = 'Please select a category.';
     }
-    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
-      setError('Amount must be greater than 0.');
-      return;
+
+    if (!amount || !Number.isFinite(numericAmount) || numericAmount <= 0) {
+      nextErrors.amount = 'Amount must be greater than 0.';
+    } else if (numericAmount > MAX_AMOUNT) {
+      nextErrors.amount = 'Amount cannot exceed 9,999,999,999.99.';
     }
+
     if (!date) {
-      setError('Please select a date.');
-      return;
+      nextErrors.date = 'Date is required.';
+    } else if (type === 'expense' && date > todayString) {
+      nextErrors.date = 'Expense date cannot be in the future.';
     }
+
+    if (description.trim().length > 200) {
+      nextErrors.description = 'Description cannot exceed 200 characters.';
+    }
+
+    setFieldErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!validate()) return;
 
     setSubmitting(true);
     setError('');
@@ -72,22 +101,34 @@ const TransactionModal = ({ isOpen, onClose, initialData = null }) => {
       const payload = {
         type,
         categoryId,
-        amount: numericAmount,
+        amount: Math.round(Number(amount) * 100) / 100,
         date,
         description: description.trim(),
       };
       if (isEditing) {
         await editTransaction(initialData._id, payload);
+        toast.success('Transaction updated');
       } else {
         await addTransaction(payload);
+        toast.success('Transaction added');
       }
+      if (onSaved) onSaved();
       onClose();
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to save transaction.');
+      const msg = err.response?.data?.message || 'Failed to save transaction.';
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }
   };
+
+  const inputClass = (hasError) =>
+    `w-full rounded-lg border px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 ${
+      hasError
+        ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20'
+        : 'border-slate-300 focus:border-emerald-500 focus:ring-emerald-500/20'
+    }`;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
@@ -115,7 +156,7 @@ const TransactionModal = ({ isOpen, onClose, initialData = null }) => {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
             {['expense', 'income'].map((opt) => (
               <button
@@ -142,8 +183,11 @@ const TransactionModal = ({ isOpen, onClose, initialData = null }) => {
             <select
               id="tx-category"
               value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+              onChange={(e) => {
+                setCategoryId(e.target.value);
+                clearFieldError('categoryId');
+              }}
+              className={inputClass(Boolean(fieldErrors.categoryId))}
             >
               <option value="">Select category</option>
               {filteredCategories.map((cat) => (
@@ -152,9 +196,12 @@ const TransactionModal = ({ isOpen, onClose, initialData = null }) => {
                 </option>
               ))}
             </select>
+            {fieldErrors.categoryId && (
+              <p className="mt-1 text-xs font-medium text-rose-600">{fieldErrors.categoryId}</p>
+            )}
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label htmlFor="tx-amount" className="mb-1 block text-sm font-medium text-slate-700">
                 Amount ($)
@@ -164,12 +211,18 @@ const TransactionModal = ({ isOpen, onClose, initialData = null }) => {
                 type="number"
                 step="0.01"
                 min="0.01"
-                required
+                max={MAX_AMOUNT}
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                onChange={(e) => {
+                  setAmount(e.target.value);
+                  clearFieldError('amount');
+                }}
                 placeholder="0.00"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                className={inputClass(Boolean(fieldErrors.amount))}
               />
+              {fieldErrors.amount && (
+                <p className="mt-1 text-xs font-medium text-rose-600">{fieldErrors.amount}</p>
+              )}
             </div>
 
             <div>
@@ -179,30 +232,42 @@ const TransactionModal = ({ isOpen, onClose, initialData = null }) => {
               <input
                 id="tx-date"
                 type="date"
-                required
+                max={type === 'expense' ? todayString : undefined}
                 value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                onChange={(e) => {
+                  setDate(e.target.value);
+                  clearFieldError('date');
+                }}
+                className={inputClass(Boolean(fieldErrors.date))}
               />
+              {fieldErrors.date && (
+                <p className="mt-1 text-xs font-medium text-rose-600">{fieldErrors.date}</p>
+              )}
             </div>
           </div>
 
           <div>
-            <label
-              htmlFor="tx-description"
-              className="mb-1 block text-sm font-medium text-slate-700"
-            >
-              Description (optional)
-            </label>
+            <div className="mb-1 flex items-center justify-between">
+              <label htmlFor="tx-description" className="block text-sm font-medium text-slate-700">
+                Description (optional)
+              </label>
+              <span className="text-xs text-slate-400">{description.length}/200</span>
+            </div>
             <input
               id="tx-description"
               type="text"
               maxLength={200}
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e) => {
+                setDescription(e.target.value);
+                clearFieldError('description');
+              }}
               placeholder="e.g., Grocery run, Freelance invoice"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+              className={inputClass(Boolean(fieldErrors.description))}
             />
+            {fieldErrors.description && (
+              <p className="mt-1 text-xs font-medium text-rose-600">{fieldErrors.description}</p>
+            )}
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
@@ -216,7 +281,7 @@ const TransactionModal = ({ isOpen, onClose, initialData = null }) => {
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60 cursor-pointer"
+              className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
             >
               {submitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Add Transaction'}
             </button>

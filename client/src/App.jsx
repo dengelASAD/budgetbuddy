@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
 import { BudgetProvider } from './context/BudgetContext';
 import { PrivateRoute, PublicRoute } from './components/PrivateRoute';
@@ -13,6 +14,13 @@ import NotFound from './pages/NotFound';
 
 const App = () => (
   <BrowserRouter>
+    <Toaster
+      position="top-right"
+      toastOptions={{
+        duration: 3500,
+        style: { fontSize: '14px' },
+      }}
+    />
     <AuthProvider>
       <BudgetProvider>
         <Routes>

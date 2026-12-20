@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import toast from 'react-hot-toast';
 import api from '../api/axios';
 import { TOKEN_KEY } from '../utils/constants';
 
@@ -35,6 +36,17 @@ export const AuthProvider = ({ children }) => {
     loadUser();
   }, [loadUser]);
 
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setToken(null);
+      setUser(null);
+      toast.error('Your session expired. Please sign in again.');
+    };
+
+    window.addEventListener('auth:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('auth:unauthorized', handleUnauthorized);
+  }, []);
+
   const login = async (email, password) => {
     const { data } = await api.post('/auth/login', { email, password });
     localStorage.setItem(TOKEN_KEY, data.token);
@@ -55,6 +67,7 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem(TOKEN_KEY);
     setToken(null);
     setUser(null);
+    toast.success('Signed out');
   };
 
   return (

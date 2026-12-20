@@ -1,17 +1,25 @@
 import { useMemo, useState } from 'react';
+import toast from 'react-hot-toast';
 import { Check, PiggyBank, Tags, Trash2 } from 'lucide-react';
 import { useBudget } from '../context/BudgetContext';
+import { getBudgetStatus } from '../utils/budgetAlerts';
 import { formatCurrency } from '../utils/constants';
 import MonthYearSelector from '../components/MonthYearSelector';
 import CategoryModal from '../components/CategoryModal';
+import BudgetAlertBanner from '../components/BudgetAlertBanner';
+import BudgetAlertBadge from '../components/BudgetAlertBadge';
+import { SummaryCardsSkeleton } from '../components/LoadingSkeleton';
+import EmptyState from '../components/EmptyState';
+
+const MAX_LIMIT = 9999999999.99;
 
 const Budgets = () => {
   const { categories, budgets, transactions, loadingData, saveBudget, removeBudget } = useBudget();
 
   const [draftLimits, setDraftLimits] = useState({});
+  const [fieldErrors, setFieldErrors] = useState({});
   const [savingId, setSavingId] = useState(null);
   const [catModalOpen, setCatModalOpen] = useState(false);
-  const [error, setError] = useState('');
 
   const expenseCategories = useMemo(
     () => categories.filter((c) => c.type === 'expense'),
@@ -49,39 +57,51 @@ const Budgets = () => {
     [budgets]
   );
 
-  const handleSaveCap = async (categoryId) => {
-    const existingBudget = budgetByCategoryId.get(categoryId);
-    const rawValue = draftLimits[categoryId] ?? existingBudget?.monthlyLimit ?? '';
+  const handleSaveCap = async (cat) => {
+    const existingBudget = budgetByCategoryId.get(cat._id);
+    const rawValue = draftLimits[cat._id] ?? existingBudget?.monthlyLimit ?? '';
     const limit = Number(rawValue);
 
-    if (!Number.isFinite(limit) || limit <= 0) {
-      setError('Monthly spending cap must be greater than 0.');
+    if (!rawValue || !Number.isFinite(limit) || limit <= 0) {
+      setFieldErrors((prev) => ({ ...prev, [cat._id]: 'Cap must be greater than 0.' }));
+      return;
+    }
+    if (limit > MAX_LIMIT) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        [cat._id]: 'Cap cannot exceed 9,999,999,999.99.',
+      }));
       return;
     }
 
-    setSavingId(categoryId);
-    setError('');
+    setSavingId(cat._id);
+    setFieldErrors((prev) => ({ ...prev, [cat._id]: '' }));
     try {
-      await saveBudget({ categoryId, monthlyLimit: limit });
+      await saveBudget({ categoryId: cat._id, monthlyLimit: Math.round(limit * 100) / 100 });
       setDraftLimits((prev) => {
         const next = { ...prev };
-        delete next[categoryId];
+        delete next[cat._id];
         return next;
       });
+      toast.success(
+        existingBudget ? `Updated ${cat.name} cap` : `Set ${cat.name} budget cap`
+      );
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to save budget cap.');
+      const msg = err.response?.data?.message || 'Failed to save budget cap.';
+      setFieldErrors((prev) => ({ ...prev, [cat._id]: msg }));
+      toast.error(msg);
     } finally {
       setSavingId(null);
     }
   };
 
-  const handleRemoveCap = async (budgetId) => {
-    setSavingId(budgetId);
-    setError('');
+  const handleRemoveCap = async (budget, categoryName) => {
+    setSavingId(budget._id);
     try {
-      await removeBudget(budgetId);
+      await removeBudget(budget._id);
+      toast.success(`Removed ${categoryName} cap`);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to remove budget cap.');
+      toast.error(err.response?.data?.message || 'Failed to remove budget cap.');
     } finally {
       setSavingId(null);
     }
@@ -93,7 +113,7 @@ const Budgets = () => {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Monthly Budgets</h1>
           <p className="text-sm text-slate-500">
-            Set monthly spending caps per expense category and track usage.
+            Set monthly spending caps per expense category and monitor alert thresholds.
           </p>
         </div>
 
@@ -110,58 +130,67 @@ const Budgets = () => {
         </div>
       </div>
 
-      {error && (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-          {error}
+      {!loadingData && <BudgetAlertBanner budgets={budgets} showManageLink={false} />}
+
+      {loadingData ? (
+        <SummaryCardsSkeleton count={3} />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <p className="text-sm font-medium text-slate-500">Active Category Caps</p>
+            <p className="mt-2 text-2xl font-bold text-slate-900">{budgets.length}</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <p className="text-sm font-medium text-slate-500">Total Monthly Cap</p>
+            <p className="mt-2 text-2xl font-bold text-slate-900">{formatCurrency(totalBudgeted)}</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <p className="text-sm font-medium text-slate-500">Spent on Capped Categories</p>
+            <p className="mt-2 text-2xl font-bold text-slate-900">
+              {formatCurrency(totalSpentOnBudgets)}
+            </p>
+          </div>
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-          <p className="text-sm font-medium text-slate-500">Active Category Caps</p>
-          <p className="mt-2 text-2xl font-bold text-slate-900">{budgets.length}</p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-          <p className="text-sm font-medium text-slate-500">Total Monthly Cap</p>
-          <p className="mt-2 text-2xl font-bold text-slate-900">{formatCurrency(totalBudgeted)}</p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-          <p className="text-sm font-medium text-slate-500">Spent on Capped Categories</p>
-          <p className="mt-2 text-2xl font-bold text-slate-900">
-            {formatCurrency(totalSpentOnBudgets)}
-          </p>
-        </div>
-      </div>
-
       {loadingData ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
-          Loading budgets...
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div
+              key={i}
+              className="h-40 animate-pulse rounded-xl border border-slate-200 bg-white p-5"
+            />
+          ))}
         </div>
       ) : expenseCategories.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-10 text-center">
-          <PiggyBank className="mx-auto h-10 w-10 text-slate-300" />
-          <p className="mt-2 text-sm text-slate-500">No expense categories available.</p>
-        </div>
+        <EmptyState
+          icon={PiggyBank}
+          title="No expense categories available"
+          description="Create an expense category to start setting monthly spending caps."
+        />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {expenseCategories.map((cat) => {
             const budget = budgetByCategoryId.get(cat._id);
             const spent = budget ? budget.spent : spentByCategoryId.get(cat._id) || 0;
             const limit = budget?.monthlyLimit || 0;
-            const pct = limit > 0 ? Math.min(100, Math.round((spent / limit) * 100)) : 0;
+            const status = budget ? getBudgetStatus(spent, limit) : null;
             const inputValue =
               draftLimits[cat._id] !== undefined
                 ? draftLimits[cat._id]
                 : budget
                 ? String(budget.monthlyLimit)
                 : '';
+            const fieldError = fieldErrors[cat._id];
 
             return (
               <div
                 key={cat._id}
-                className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-4"
+                className={`space-y-4 rounded-xl border p-5 shadow-xs transition-colors ${
+                  status ? status.cardClass : 'border-slate-200 bg-white'
+                }`}
               >
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <span
                       className="h-3.5 w-3.5 rounded-full"
@@ -169,21 +198,26 @@ const Budgets = () => {
                     />
                     <h2 className="font-semibold text-slate-900">{cat.name}</h2>
                   </div>
-                  <span className="text-sm font-medium text-slate-600">
-                    Spent: {formatCurrency(spent)}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-medium text-slate-600">
+                      Spent: {formatCurrency(spent)}
+                    </span>
+                    {budget && <BudgetAlertBadge spent={spent} monthlyLimit={limit} />}
+                  </div>
                 </div>
 
-                {budget && (
+                {budget && status && (
                   <div className="space-y-1.5">
-                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200/70">
                       <div
-                        className="h-full rounded-full bg-emerald-500 transition-all"
-                        style={{ width: `${pct}%` }}
+                        className={`h-full rounded-full transition-all ${status.barClass}`}
+                        style={{ width: `${status.clampedPercent}%` }}
                       />
                     </div>
-                    <div className="flex justify-between text-xs text-slate-500">
-                      <span>{Math.round((spent / limit) * 100)}% of cap</span>
+                    <div className="flex justify-between text-xs text-slate-600">
+                      <span className={`font-semibold ${status.textClass}`}>
+                        {status.percent}% of cap
+                      </span>
                       <span>
                         {limit - spent >= 0
                           ? `${formatCurrency(limit - spent)} remaining`
@@ -193,45 +227,57 @@ const Budgets = () => {
                   </div>
                 )}
 
-                <div className="flex items-center gap-2">
-                  <div className="relative flex-1">
-                    <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-slate-400">
-                      $
-                    </span>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0.01"
-                      aria-label={`Monthly cap for ${cat.name}`}
-                      value={inputValue}
-                      onChange={(e) =>
-                        setDraftLimits((prev) => ({ ...prev, [cat._id]: e.target.value }))
-                      }
-                      placeholder="Set monthly cap"
-                      className="w-full rounded-lg border border-slate-300 py-2 pl-7 pr-3 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                    />
-                  </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <div className="relative flex-1">
+                      <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-slate-400">
+                        $
+                      </span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        aria-label={`Monthly cap for ${cat.name}`}
+                        value={inputValue}
+                        onChange={(e) => {
+                          setDraftLimits((prev) => ({ ...prev, [cat._id]: e.target.value }));
+                          if (fieldError) {
+                            setFieldErrors((prev) => ({ ...prev, [cat._id]: '' }));
+                          }
+                        }}
+                        placeholder="Set monthly cap"
+                        className={`w-full rounded-lg border bg-white py-2 pl-7 pr-3 text-sm text-slate-900 focus:outline-none focus:ring-2 ${
+                          fieldError
+                            ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20'
+                            : 'border-slate-300 focus:border-emerald-500 focus:ring-emerald-500/20'
+                        }`}
+                      />
+                    </div>
 
-                  <button
-                    type="button"
-                    disabled={savingId === cat._id}
-                    onClick={() => handleSaveCap(cat._id)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60 cursor-pointer"
-                  >
-                    <Check className="h-4 w-4" />
-                    {budget ? 'Update' : 'Set'}
-                  </button>
-
-                  {budget && (
                     <button
                       type="button"
-                      aria-label={`Remove cap for ${cat.name}`}
-                      disabled={savingId === budget._id}
-                      onClick={() => handleRemoveCap(budget._id)}
-                      className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                      disabled={savingId === cat._id}
+                      onClick={() => handleSaveCap(cat)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Check className="h-4 w-4" />
+                      {savingId === cat._id ? 'Saving...' : budget ? 'Update' : 'Set'}
                     </button>
+
+                    {budget && (
+                      <button
+                        type="button"
+                        aria-label={`Remove cap for ${cat.name}`}
+                        disabled={savingId === budget._id}
+                        onClick={() => handleRemoveCap(budget, cat.name)}
+                        className="rounded-lg border border-slate-200 bg-white p-2 text-slate-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-60 cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                  {fieldError && (
+                    <p className="mt-1 text-xs font-medium text-rose-600">{fieldError}</p>
                   )}
                 </div>
               </div>
