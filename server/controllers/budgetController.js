@@ -3,6 +3,8 @@ const Category = require('../models/Category');
 const Transaction = require('../models/Transaction');
 const { parseMonthYear, getMonthRange, isValidObjectId } = require('../utils/dateRange');
 
+const MAX_LIMIT = 9999999999.99;
+
 /**
  * Compute spent totals per category for a user in a given month/year.
  */
@@ -84,8 +86,10 @@ const upsertBudget = async (req, res, next) => {
     }
 
     const limitNum = Number(monthlyLimit);
-    if (!Number.isFinite(limitNum) || limitNum <= 0) {
-      return res.status(400).json({ message: 'Monthly limit must be greater than 0' });
+    if (!Number.isFinite(limitNum) || limitNum <= 0 || limitNum > MAX_LIMIT) {
+      return res
+        .status(400)
+        .json({ message: 'Monthly limit must be between 0.01 and 9,999,999,999.99' });
     }
 
     const { month, year } = parseMonthYear(rawMonth, rawYear);
@@ -124,8 +128,10 @@ const updateBudget = async (req, res, next) => {
     }
 
     const limitNum = Number(req.body.monthlyLimit);
-    if (!Number.isFinite(limitNum) || limitNum <= 0) {
-      return res.status(400).json({ message: 'Monthly limit must be greater than 0' });
+    if (!Number.isFinite(limitNum) || limitNum <= 0 || limitNum > MAX_LIMIT) {
+      return res
+        .status(400)
+        .json({ message: 'Monthly limit must be between 0.01 and 9,999,999,999.99' });
     }
 
     const budget = await Budget.findOneAndUpdate(

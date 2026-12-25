@@ -12,7 +12,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { BarChart3, PieChart as PieChartIcon, PiggyBank } from 'lucide-react';
+import { BarChart3, PieChart as PieChartIcon, SlidersHorizontal } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { fetchReportSummary } from '../api/budgetApi';
 import { useBudget } from '../context/BudgetContext';
@@ -28,12 +28,12 @@ const CategoryTooltip = ({ active, payload }) => {
   if (!active || !payload?.length) return null;
   const item = payload[0].payload;
   return (
-    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-md">
-      <div className="flex items-center gap-2 font-semibold text-slate-900">
-        <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+    <div className="rounded-md border border-[#E4E4DF] bg-[#141413] px-3 py-2 text-[12px] text-white shadow-lg">
+      <div className="flex items-center gap-2 font-medium">
+        <span className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />
         {item.name}
       </div>
-      <p className="mt-1 text-slate-600">
+      <p className="mt-1 tabular-nums text-[#D4D4CD]">
         {formatCurrency(item.total)} ({item.percentage}%)
       </p>
     </div>
@@ -43,13 +43,13 @@ const CategoryTooltip = ({ active, payload }) => {
 const TrendTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-md">
-      <p className="font-semibold text-slate-900">{label}</p>
+    <div className="rounded-md border border-[#E4E4DF] bg-[#141413] px-3 py-2 text-[12px] text-white shadow-lg">
+      <p className="font-medium text-white">{label}</p>
       {payload.map((entry) => (
-        <p key={entry.dataKey} className="mt-1 flex items-center gap-2 text-slate-700">
+        <p key={entry.dataKey} className="mt-1 flex items-center gap-2 tabular-nums text-[#D4D4CD]">
           <span className="h-2 w-2 rounded-full" style={{ backgroundColor: entry.color }} />
           <span className="capitalize">{entry.name}:</span>
-          <strong>{formatCurrency(entry.value)}</strong>
+          <strong className="font-semibold text-white">{formatCurrency(entry.value)}</strong>
         </p>
       ))}
     </div>
@@ -74,7 +74,7 @@ const Reports = () => {
       const data = await fetchReportSummary({ month: selectedMonth, year: selectedYear });
       setReport(data);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to load financial reports.');
+      setError(err.response?.data?.message || 'Failed to load analytics.');
     } finally {
       setLoadingReport(false);
     }
@@ -90,25 +90,27 @@ const Reports = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      <header className="flex flex-col justify-between gap-4 border-b border-[#E4E4DF] pb-5 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Reports &amp; Breakdown</h1>
-          <p className="text-sm text-slate-500">
-            Visual category spending breakdown and 6-month income vs. expense trend.
+          <h1 className="text-[24px] font-semibold tracking-[-0.025em] text-[#141413]">
+            Analytics
+          </h1>
+          <p className="mt-0.5 text-[13.5px] text-[#5C5C57]">
+            Category allocation and 6-month cashflow history ending {monthLabel}.
           </p>
         </div>
         <MonthYearSelector />
-      </div>
+      </header>
 
       {!loadingBudgets && <BudgetAlertBanner budgets={budgets} />}
 
       {error && (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div className="flex items-center justify-between gap-3 rounded-md border border-[#FECDD3] bg-[#FFF1F2] px-4 py-3 text-[13px] text-[#BE123C]">
           <span>{error}</span>
           <button
             type="button"
             onClick={loadReport}
-            className="rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
+            className="rounded border border-[#FECDD3] bg-white px-2.5 py-1 text-[12px] font-semibold text-[#BE123C] cursor-pointer"
           >
             Retry
           </button>
@@ -118,36 +120,41 @@ const Reports = () => {
       {loadingReport ? (
         <SummaryCardsSkeleton />
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-            <p className="text-sm font-medium text-slate-500">{monthLabel} Income</p>
-            <p className="mt-2 text-2xl font-bold text-emerald-700">
+        <section className="grid grid-cols-1 divide-y divide-[#E4E4DF] overflow-hidden rounded-lg border border-[#E4E4DF] bg-white sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4">
+          <div className="p-5">
+            <p className="text-[12px] font-medium text-[#5C5C57]">Income</p>
+            <p className="mt-2 text-[24px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-[#15803D]">
               {formatCurrency(report.totalIncome)}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-            <p className="text-sm font-medium text-slate-500">{monthLabel} Expenses</p>
-            <p className="mt-2 text-2xl font-bold text-rose-700">
+          <div className="p-5 sm:border-l sm:border-[#E4E4DF]">
+            <p className="text-[12px] font-medium text-[#5C5C57]">Expenses</p>
+            <p className="mt-2 text-[24px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-[#141413]">
               {formatCurrency(report.totalExpenses)}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-            <p className="text-sm font-medium text-slate-500">Net Savings</p>
+          <div className="p-5 sm:border-t sm:border-[#E4E4DF] lg:border-l lg:border-t-0">
+            <p className="text-[12px] font-medium text-[#5C5C57]">Net savings</p>
             <p
-              className={`mt-2 text-2xl font-bold ${
-                netSavings >= 0 ? 'text-slate-900' : 'text-rose-700'
+              className={`mt-2 text-[24px] font-semibold leading-none tracking-[-0.03em] tabular-nums ${
+                netSavings >= 0 ? 'text-[#141413]' : 'text-[#BE123C]'
               }`}
             >
               {formatCurrency(netSavings)}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-            <p className="text-sm font-medium text-slate-500">Top Expense Category</p>
-            <p className="mt-2 truncate text-lg font-bold text-slate-900">
-              {topCategory ? `${topCategory.name} (${topCategory.percentage}%)` : '—'}
+          <div className="p-5 sm:border-l sm:border-t sm:border-[#E4E4DF] lg:border-t-0">
+            <p className="text-[12px] font-medium text-[#5C5C57]">Top category</p>
+            <p className="mt-2 truncate text-[18px] font-semibold leading-none tracking-[-0.02em] text-[#141413]">
+              {topCategory ? topCategory.name : '—'}
             </p>
+            {topCategory && (
+              <p className="mt-1.5 text-[12px] tabular-nums text-[#8C8C85]">
+                {topCategory.percentage}% of spend
+              </p>
+            )}
           </div>
-        </div>
+        </section>
       )}
 
       {loadingReport ? (
@@ -157,26 +164,24 @@ const Reports = () => {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {/* Expense Breakdown Doughnut Chart */}
-          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-            <div className="mb-4">
-              <h2 className="text-base font-bold text-slate-900">
-                Expense Breakdown ({monthLabel})
-              </h2>
-              <p className="text-xs text-slate-500">
-                Share of total monthly spending by category
+          {/* Expense Breakdown */}
+          <section className="rounded-lg border border-[#E4E4DF] bg-white p-6">
+            <div className="mb-5">
+              <h2 className="text-[14px] font-semibold text-[#141413]">Expense breakdown</h2>
+              <p className="mt-0.5 text-[12px] text-[#8C8C85]">
+                Share of spending across categories in {monthLabel}
               </p>
             </div>
 
             {report.categoryBreakdown.length === 0 ? (
               <EmptyState
                 icon={PieChartIcon}
-                title="No expenses for this month"
-                description="Log an expense transaction to visualize your category breakdown."
+                title="No expense data"
+                description="Log an expense transaction to visualize category share."
               />
             ) : (
-              <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-2">
-                <div className="h-64 w-full">
+              <div className="grid grid-cols-1 items-center gap-5 sm:grid-cols-12">
+                <div className="h-56 w-full sm:col-span-5">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                       <Pie
@@ -185,9 +190,10 @@ const Reports = () => {
                         nameKey="name"
                         cx="50%"
                         cy="50%"
-                        innerRadius={56}
-                        outerRadius={92}
-                        paddingAngle={2}
+                        innerRadius={50}
+                        outerRadius={80}
+                        paddingAngle={1.5}
+                        stroke="none"
                       >
                         {report.categoryBreakdown.map((entry) => (
                           <Cell key={entry.categoryId || entry.name} fill={entry.color} />
@@ -198,22 +204,22 @@ const Reports = () => {
                   </ResponsiveContainer>
                 </div>
 
-                <ul className="space-y-2.5 text-sm">
+                <ul className="space-y-2.5 text-[13px] sm:col-span-7">
                   {report.categoryBreakdown.map((item) => (
                     <li
                       key={item.categoryId || item.name}
                       className="flex items-center justify-between gap-2"
                     >
-                      <span className="flex min-w-0 items-center gap-2 text-slate-700">
+                      <span className="flex min-w-0 items-center gap-2 text-[#5C5C57]">
                         <span
-                          className="h-2.5 w-2.5 shrink-0 rounded-full"
+                          className="h-2 w-2 shrink-0 rounded-full"
                           style={{ backgroundColor: item.color }}
                         />
                         <span className="truncate">{item.name}</span>
                       </span>
-                      <span className="shrink-0 text-xs font-semibold text-slate-900">
+                      <span className="shrink-0 tabular-nums font-medium text-[#141413]">
                         {formatCurrency(item.total)}{' '}
-                        <span className="font-normal text-slate-500">({item.percentage}%)</span>
+                        <span className="font-normal text-[#8C8C85]">{item.percentage}%</span>
                       </span>
                     </li>
                   ))}
@@ -222,32 +228,51 @@ const Reports = () => {
             )}
           </section>
 
-          {/* 6-Month Income vs Expense Bar Chart */}
-          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-            <div className="mb-4">
-              <h2 className="text-base font-bold text-slate-900">6-Month Income vs. Expenses</h2>
-              <p className="text-xs text-slate-500">
-                Monthly cashflow comparison ending in {monthLabel}
+          {/* 6-Month Cashflow */}
+          <section className="rounded-lg border border-[#E4E4DF] bg-white p-6">
+            <div className="mb-5">
+              <h2 className="text-[14px] font-semibold text-[#141413]">
+                Cashflow trend (6 months)
+              </h2>
+              <p className="mt-0.5 text-[12px] text-[#8C8C85]">
+                Income vs. expenses ending in {monthLabel}
               </p>
             </div>
 
             {report.monthlyTrend.every((m) => m.income === 0 && m.expenses === 0) ? (
               <EmptyState
                 icon={BarChart3}
-                title="No cashflow history yet"
+                title="No cashflow history"
                 description="Transactions logged across recent months will appear here."
               />
             ) : (
-              <div className="h-64 w-full">
+              <div className="h-60 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={report.monthlyTrend} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                    <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#64748b' }} />
-                    <YAxis tick={{ fontSize: 12, fill: '#64748b' }} />
-                    <Tooltip content={<TrendTooltip />} />
-                    <Legend wrapperStyle={{ fontSize: '12px' }} />
-                    <Bar dataKey="income" name="Income" fill="#10b981" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="expenses" name="Expenses" fill="#f43f5e" radius={[4, 4, 0, 0]} />
+                  <BarChart
+                    data={report.monthlyTrend}
+                    margin={{ top: 6, right: 6, left: -14, bottom: 0 }}
+                    barGap={4}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="#EAEAE5" vertical={false} />
+                    <XAxis
+                      dataKey="label"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fontSize: 11.5, fill: '#8C8C85' }}
+                    />
+                    <YAxis
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fontSize: 11.5, fill: '#8C8C85' }}
+                    />
+                    <Tooltip content={<TrendTooltip />} cursor={{ fill: '#F6F6F4' }} />
+                    <Legend
+                      iconType="circle"
+                      iconSize={8}
+                      wrapperStyle={{ fontSize: '12px', color: '#5C5C57' }}
+                    />
+                    <Bar dataKey="income" name="Income" fill="#15803D" radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="expenses" name="Expenses" fill="#141413" radius={[3, 3, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -256,66 +281,70 @@ const Reports = () => {
         </div>
       )}
 
-      {/* Budget Alert Callout Cards */}
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-        <div className="mb-4 flex items-center justify-between">
+      {/* Budget Limit Status */}
+      <section className="overflow-hidden rounded-lg border border-[#E4E4DF] bg-white">
+        <div className="flex items-center justify-between border-b border-[#E4E4DF] px-5 py-3.5">
           <div>
-            <h2 className="text-base font-bold text-slate-900">
-              Budget Limit Status ({monthLabel})
+            <h2 className="text-[14px] font-semibold text-[#141413]">
+              Budget limit standing ({monthLabel})
             </h2>
-            <p className="text-xs text-slate-500">
-              Green (&lt;75% safe), Amber (75%–99% nearing limit), Red (≥100% over budget)
+            <p className="text-[12px] text-[#8C8C85]">
+              &lt;75% on track · 75–99% nearing limit · ≥100% over limit
             </p>
           </div>
           <Link
             to="/budgets"
-            className="text-sm font-medium text-emerald-600 hover:text-emerald-700"
+            className="text-[12.5px] font-medium text-[#5C5C57] hover:text-[#141413]"
           >
             Adjust caps
           </Link>
         </div>
 
         {loadingBudgets ? (
-          <div className="animate-pulse grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid animate-pulse grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="h-24 rounded-xl bg-slate-100" />
+              <div key={i} className="h-20 rounded-md bg-[#F6F6F4]" />
             ))}
           </div>
         ) : budgets.length === 0 ? (
-          <EmptyState
-            icon={PiggyBank}
-            title="No budget caps configured for this month"
-            description="Set monthly spending caps on the Budgets page to track threshold alerts."
-          />
+          <div className="p-5">
+            <EmptyState
+              icon={SlidersHorizontal}
+              title="No caps configured for this period"
+              description="Configure spending caps on the Budgets page to track alerts."
+            />
+          </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3">
             {budgets.map((b) => {
               const status = getBudgetStatus(b.spent, b.monthlyLimit);
               return (
                 <div
                   key={b._id}
-                  className={`space-y-2.5 rounded-xl border p-4 ${status.cardClass}`}
+                  className={`space-y-2.5 rounded-lg border p-4 ${status.cardClass}`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-slate-900">
+                    <span className="flex min-w-0 items-center gap-2 text-[13.5px] font-medium text-[#141413]">
                       <span
-                        className="h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: b.categoryId?.color || '#6366f1' }}
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: b.categoryId?.color || '#5C5C57' }}
                       />
                       <span className="truncate">{b.categoryId?.name}</span>
                     </span>
                     <BudgetAlertBadge spent={b.spent} monthlyLimit={b.monthlyLimit} />
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/70">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F0F0EC]">
                     <div
                       className={`h-full rounded-full ${status.barClass}`}
                       style={{ width: `${status.clampedPercent}%` }}
                     />
                   </div>
-                  <div className="flex justify-between text-xs text-slate-600">
-                    <span className={`font-semibold ${status.textClass}`}>{status.percent}%</span>
-                    <span>
-                      {formatCurrency(b.spent)} / {formatCurrency(b.monthlyLimit)}
+                  <div className="flex justify-between text-[12px] tabular-nums">
+                    <span className={`font-medium ${status.textClass}`}>{status.percent}%</span>
+                    <span className="text-[#8C8C85]">
+                      <span className="font-medium text-[#141413]">{formatCurrency(b.spent)}</span>
+                      {' / '}
+                      {formatCurrency(b.monthlyLimit)}
                     </span>
                   </div>
                 </div>

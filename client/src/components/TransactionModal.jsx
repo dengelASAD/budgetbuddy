@@ -35,17 +35,23 @@ const TransactionModal = ({ isOpen, onClose, initialData = null, onSaved }) => {
       setDate(toDateInputValue(initialData.date));
       setDescription(initialData.description || '');
     } else {
-      const defaultType = 'expense';
-      const firstExpense = categories.find((c) => c.type === defaultType);
-      setType(defaultType);
-      setCategoryId(firstExpense?._id || '');
+      setType('expense');
+      setCategoryId('');
       setAmount('');
       setDate(toDateInputValue());
       setDescription('');
     }
     setFieldErrors({});
     setError('');
-  }, [isOpen, initialData, categories]);
+  }, [isOpen, initialData]);
+
+  useEffect(() => {
+    if (!isOpen || initialData || categoryId) return;
+    const firstMatching = filteredCategories[0];
+    if (firstMatching) {
+      setCategoryId(firstMatching._id);
+    }
+  }, [isOpen, initialData, categoryId, filteredCategories]);
 
   const handleTypeChange = (nextType) => {
     setType(nextType);
@@ -74,7 +80,7 @@ const TransactionModal = ({ isOpen, onClose, initialData = null, onSaved }) => {
     if (!amount || !Number.isFinite(numericAmount) || numericAmount <= 0) {
       nextErrors.amount = 'Amount must be greater than 0.';
     } else if (numericAmount > MAX_AMOUNT) {
-      nextErrors.amount = 'Amount cannot exceed 9,999,999,999.99.';
+      nextErrors.amount = 'Amount exceeds maximum limit.';
     }
 
     if (!date) {
@@ -107,15 +113,15 @@ const TransactionModal = ({ isOpen, onClose, initialData = null, onSaved }) => {
       };
       if (isEditing) {
         await editTransaction(initialData._id, payload);
-        toast.success('Transaction updated');
+        toast.success('Entry updated');
       } else {
         await addTransaction(payload);
-        toast.success('Transaction added');
+        toast.success('Entry logged');
       }
       if (onSaved) onSaved();
       onClose();
     } catch (err) {
-      const msg = err.response?.data?.message || 'Failed to save transaction.';
+      const msg = err.response?.data?.message || 'Failed to save entry.';
       setError(msg);
       toast.error(msg);
     } finally {
@@ -124,51 +130,51 @@ const TransactionModal = ({ isOpen, onClose, initialData = null, onSaved }) => {
   };
 
   const inputClass = (hasError) =>
-    `w-full rounded-lg border px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 ${
+    `w-full rounded-md border bg-white px-3 py-2 text-[13.5px] text-[#141413] placeholder:text-[#A1A19B] focus:outline-none focus:ring-2 ${
       hasError
-        ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20'
-        : 'border-slate-300 focus:border-emerald-500 focus:ring-emerald-500/20'
+        ? 'border-[#E11D48] focus:border-[#E11D48] focus:ring-[#E11D48]/15'
+        : 'border-[#D4D4CD] focus:border-[#141413] focus:ring-[#141413]/10'
     }`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-lg font-bold text-slate-900">
-            {isEditing ? 'Edit Transaction' : 'Add Transaction'}
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#141413]/40 p-4 backdrop-blur-[1px]">
+      <div className="w-full max-w-md rounded-lg border border-[#E4E4DF] bg-white p-6 shadow-xl">
+        <div className="mb-5 flex items-center justify-between border-b border-[#F0F0EC] pb-3.5">
+          <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-[#141413]">
+            {isEditing ? 'Edit entry' : 'New entry'}
           </h2>
           <button
             type="button"
             aria-label="Close modal"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
+            className="rounded p-1 text-[#8C8C85] hover:bg-[#F0F0EC] hover:text-[#141413] cursor-pointer"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
         {error && (
           <div
             role="alert"
-            className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700"
+            className="mb-4 rounded-md border border-[#FECDD3] bg-[#FFF1F2] px-3.5 py-2.5 text-[13px] text-[#BE123C]"
           >
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-          <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
+          <div className="grid grid-cols-2 gap-1 rounded-md border border-[#E4E4DF] bg-[#F6F6F4] p-0.5">
             {['expense', 'income'].map((opt) => (
               <button
                 key={opt}
                 type="button"
                 onClick={() => handleTypeChange(opt)}
-                className={`rounded-lg py-2 text-sm font-semibold capitalize transition-colors cursor-pointer ${
+                className={`rounded-[5px] py-1.5 text-[13px] font-medium capitalize transition-colors cursor-pointer ${
                   type === opt
                     ? opt === 'expense'
-                      ? 'bg-white text-rose-600 shadow-xs'
-                      : 'bg-white text-emerald-600 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white text-[#141413] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                      : 'bg-white text-[#15803D] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                    : 'text-[#5C5C57] hover:text-[#141413]'
                 }`}
               >
                 {opt}
@@ -177,7 +183,10 @@ const TransactionModal = ({ isOpen, onClose, initialData = null, onSaved }) => {
           </div>
 
           <div>
-            <label htmlFor="tx-category" className="mb-1 block text-sm font-medium text-slate-700">
+            <label
+              htmlFor="tx-category"
+              className="mb-1.5 block text-[12.5px] font-medium text-[#141413]"
+            >
               Category
             </label>
             <select
@@ -197,13 +206,16 @@ const TransactionModal = ({ isOpen, onClose, initialData = null, onSaved }) => {
               ))}
             </select>
             {fieldErrors.categoryId && (
-              <p className="mt-1 text-xs font-medium text-rose-600">{fieldErrors.categoryId}</p>
+              <p className="mt-1 text-[12px] font-medium text-[#BE123C]">{fieldErrors.categoryId}</p>
             )}
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="tx-amount" className="mb-1 block text-sm font-medium text-slate-700">
+              <label
+                htmlFor="tx-amount"
+                className="mb-1.5 block text-[12.5px] font-medium text-[#141413]"
+              >
                 Amount ($)
               </label>
               <input
@@ -218,15 +230,18 @@ const TransactionModal = ({ isOpen, onClose, initialData = null, onSaved }) => {
                   clearFieldError('amount');
                 }}
                 placeholder="0.00"
-                className={inputClass(Boolean(fieldErrors.amount))}
+                className={`${inputClass(Boolean(fieldErrors.amount))} tabular-nums`}
               />
               {fieldErrors.amount && (
-                <p className="mt-1 text-xs font-medium text-rose-600">{fieldErrors.amount}</p>
+                <p className="mt-1 text-[12px] font-medium text-[#BE123C]">{fieldErrors.amount}</p>
               )}
             </div>
 
             <div>
-              <label htmlFor="tx-date" className="mb-1 block text-sm font-medium text-slate-700">
+              <label
+                htmlFor="tx-date"
+                className="mb-1.5 block text-[12.5px] font-medium text-[#141413]"
+              >
                 Date
               </label>
               <input
@@ -238,20 +253,25 @@ const TransactionModal = ({ isOpen, onClose, initialData = null, onSaved }) => {
                   setDate(e.target.value);
                   clearFieldError('date');
                 }}
-                className={inputClass(Boolean(fieldErrors.date))}
+                className={`${inputClass(Boolean(fieldErrors.date))} tabular-nums`}
               />
               {fieldErrors.date && (
-                <p className="mt-1 text-xs font-medium text-rose-600">{fieldErrors.date}</p>
+                <p className="mt-1 text-[12px] font-medium text-[#BE123C]">{fieldErrors.date}</p>
               )}
             </div>
           </div>
 
           <div>
-            <div className="mb-1 flex items-center justify-between">
-              <label htmlFor="tx-description" className="block text-sm font-medium text-slate-700">
-                Description (optional)
+            <div className="mb-1.5 flex items-center justify-between">
+              <label
+                htmlFor="tx-description"
+                className="block text-[12.5px] font-medium text-[#141413]"
+              >
+                Description <span className="font-normal text-[#8C8C85]">(optional)</span>
               </label>
-              <span className="text-xs text-slate-400">{description.length}/200</span>
+              <span className="text-[11.5px] tabular-nums text-[#8C8C85]">
+                {description.length}/200
+              </span>
             </div>
             <input
               id="tx-description"
@@ -262,28 +282,30 @@ const TransactionModal = ({ isOpen, onClose, initialData = null, onSaved }) => {
                 setDescription(e.target.value);
                 clearFieldError('description');
               }}
-              placeholder="e.g., Grocery run, Freelance invoice"
+              placeholder="e.g., Grocery run, Client invoice"
               className={inputClass(Boolean(fieldErrors.description))}
             />
             {fieldErrors.description && (
-              <p className="mt-1 text-xs font-medium text-rose-600">{fieldErrors.description}</p>
+              <p className="mt-1 text-[12px] font-medium text-[#BE123C]">
+                {fieldErrors.description}
+              </p>
             )}
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2 border-t border-[#F0F0EC] pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="rounded-md border border-[#E4E4DF] px-3.5 py-1.5 text-[13px] font-medium text-[#141413] hover:bg-[#F0F0EC] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+              className="rounded-md bg-[#141413] px-4 py-1.5 text-[13px] font-medium text-white hover:bg-[#2A2A27] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
             >
-              {submitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Add Transaction'}
+              {submitting ? 'Saving…' : isEditing ? 'Save changes' : 'Add entry'}
             </button>
           </div>
         </form>

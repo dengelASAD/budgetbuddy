@@ -1,9 +1,9 @@
 /**
  * Compute 3-level budget health status from spent vs. monthlyLimit.
  * Thresholds:
- *  - < 75%: Safe (green)
+ *  - < 75%: Safe (forest green)
  *  - 75% to < 100%: Warning (amber)
- *  - >= 100%: Exceeded (red)
+ *  - >= 100%: Exceeded (crimson)
  */
 export const getBudgetStatus = (spent, monthlyLimit) => {
   const safeLimit = Number(monthlyLimit) || 0;
@@ -15,13 +15,14 @@ export const getBudgetStatus = (spent, monthlyLimit) => {
   if (rawPercent >= 100) {
     return {
       level: 'exceeded',
-      label: 'Over budget!',
+      label: 'Over limit',
       percent,
       clampedPercent,
-      barClass: 'bg-rose-600',
-      badgeClass: 'border-rose-200 bg-rose-50 text-rose-700',
-      cardClass: 'border-rose-200 bg-rose-50/40',
-      textClass: 'text-rose-700',
+      barClass: 'bg-[#BE123C]',
+      dotClass: 'bg-[#BE123C]',
+      badgeClass: 'border-[#FECDD3] bg-[#FFF1F2] text-[#BE123C]',
+      cardClass: 'border-[#FECDD3] bg-white',
+      textClass: 'text-[#BE123C]',
     };
   }
 
@@ -31,10 +32,11 @@ export const getBudgetStatus = (spent, monthlyLimit) => {
       label: 'Nearing limit',
       percent,
       clampedPercent,
-      barClass: 'bg-amber-500',
-      badgeClass: 'border-amber-200 bg-amber-50 text-amber-800',
-      cardClass: 'border-amber-200 bg-amber-50/40',
-      textClass: 'text-amber-800',
+      barClass: 'bg-[#D97706]',
+      dotClass: 'bg-[#D97706]',
+      badgeClass: 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]',
+      cardClass: 'border-[#FDE68A] bg-white',
+      textClass: 'text-[#B45309]',
     };
   }
 
@@ -43,10 +45,11 @@ export const getBudgetStatus = (spent, monthlyLimit) => {
     label: 'On track',
     percent,
     clampedPercent,
-    barClass: 'bg-emerald-500',
-    badgeClass: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-    cardClass: 'border-slate-200 bg-white',
-    textClass: 'text-emerald-700',
+    barClass: 'bg-[#141413]',
+    dotClass: 'bg-[#15803D]',
+    badgeClass: 'border-[#E4E4DF] bg-[#F6F6F4] text-[#5C5C57]',
+    cardClass: 'border-[#E4E4DF] bg-white',
+    textClass: 'text-[#5C5C57]',
   };
 };
 

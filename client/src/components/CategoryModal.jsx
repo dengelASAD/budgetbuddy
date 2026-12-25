@@ -20,7 +20,7 @@ const CategoryModal = ({ isOpen, onClose }) => {
     e.preventDefault();
     const trimmed = name.trim();
     if (trimmed.length < 2) {
-      setNameError('Category name must be at least 2 characters.');
+      setNameError('Name must be at least 2 characters.');
       return;
     }
 
@@ -30,7 +30,7 @@ const CategoryModal = ({ isOpen, onClose }) => {
     try {
       await addCategory({ name: trimmed, type, color });
       setName('');
-      toast.success(`Category "${trimmed}" created`);
+      toast.success(`Category "${trimmed}" added`);
     } catch (err) {
       const msg = err.response?.data?.message || 'Could not create category.';
       setError(msg);
@@ -44,7 +44,7 @@ const CategoryModal = ({ isOpen, onClose }) => {
     setError('');
     try {
       await removeCategory(cat._id);
-      toast.success(`Category "${cat.name}" deleted`);
+      toast.success(`Category "${cat.name}" removed`);
     } catch (err) {
       const msg = err.response?.data?.message || 'Could not delete category.';
       setError(msg);
@@ -53,29 +53,31 @@ const CategoryModal = ({ isOpen, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
-        <div className="mb-4 flex items-center justify-between">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#141413]/40 p-4 backdrop-blur-[1px]">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border border-[#E4E4DF] bg-white p-6 shadow-xl">
+        <div className="mb-4 flex items-center justify-between border-b border-[#F0F0EC] pb-3.5">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Manage Categories</h2>
-            <p className="text-xs text-slate-500">
-              Add custom categories or remove unused custom ones
+            <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-[#141413]">
+              Categories
+            </h2>
+            <p className="text-[12px] text-[#8C8C85]">
+              Create custom categories or remove unused ones
             </p>
           </div>
           <button
             type="button"
             aria-label="Close modal"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
+            className="rounded p-1 text-[#8C8C85] hover:bg-[#F0F0EC] hover:text-[#141413] cursor-pointer"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
         {error && (
           <div
             role="alert"
-            className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700"
+            className="mb-4 rounded-md border border-[#FECDD3] bg-[#FFF1F2] px-3.5 py-2.5 text-[13px] text-[#BE123C]"
           >
             {error}
           </div>
@@ -84,12 +86,12 @@ const CategoryModal = ({ isOpen, onClose }) => {
         <form
           onSubmit={handleCreate}
           noValidate
-          className="mb-6 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4"
+          className="mb-6 space-y-3 rounded-md border border-[#E4E4DF] bg-[#FAF9F7] p-4"
         >
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            New Custom Category
+          <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#8C8C85]">
+            New custom category
           </p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             <div className="sm:col-span-2">
               <input
                 type="text"
@@ -100,18 +102,20 @@ const CategoryModal = ({ isOpen, onClose }) => {
                   if (nameError) setNameError('');
                 }}
                 placeholder="Category name"
-                className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 ${
+                className={`w-full rounded-md border bg-white px-3 py-1.5 text-[13.5px] text-[#141413] placeholder:text-[#A1A19B] focus:outline-none focus:ring-2 ${
                   nameError
-                    ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20'
-                    : 'border-slate-300 focus:border-emerald-500 focus:ring-emerald-500/20'
+                    ? 'border-[#E11D48] focus:border-[#E11D48] focus:ring-[#E11D48]/15'
+                    : 'border-[#D4D4CD] focus:border-[#141413] focus:ring-[#141413]/10'
                 }`}
               />
-              {nameError && <p className="mt-1 text-xs font-medium text-rose-600">{nameError}</p>}
+              {nameError && (
+                <p className="mt-1 text-[12px] font-medium text-[#BE123C]">{nameError}</p>
+              )}
             </div>
             <select
               value={type}
               onChange={(e) => setType(e.target.value)}
-              className="h-fit rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+              className="h-fit rounded-md border border-[#D4D4CD] bg-white px-2.5 py-1.5 text-[13.5px] text-[#141413] focus:border-[#141413] focus:outline-none"
             >
               <option value="expense">Expense</option>
               <option value="income">Income</option>
@@ -126,8 +130,8 @@ const CategoryModal = ({ isOpen, onClose }) => {
                   type="button"
                   aria-label={`Select color ${swatch}`}
                   onClick={() => setColor(swatch)}
-                  className={`h-6 w-6 rounded-full transition-transform cursor-pointer ${
-                    color === swatch ? 'ring-2 ring-slate-900 ring-offset-2 scale-110' : ''
+                  className={`h-5 w-5 rounded-full transition-transform cursor-pointer ${
+                    color === swatch ? 'ring-2 ring-[#141413] ring-offset-2 scale-110' : ''
                   }`}
                   style={{ backgroundColor: swatch }}
                 />
@@ -137,10 +141,10 @@ const CategoryModal = ({ isOpen, onClose }) => {
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-md bg-[#141413] px-3 py-1.5 text-[12.5px] font-medium text-white hover:bg-[#2A2A27] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
             >
-              <Plus className="h-4 w-4" />
-              {submitting ? 'Adding...' : 'Add Category'}
+              <Plus className="h-3.5 w-3.5" />
+              {submitting ? 'Adding…' : 'Add category'}
             </button>
           </div>
         </form>
@@ -150,18 +154,18 @@ const CategoryModal = ({ isOpen, onClose }) => {
             const list = categories.filter((c) => c.type === groupType);
             return (
               <div key={groupType}>
-                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  {groupType} Categories ({list.length})
+                <h3 className="mb-2 text-[11px] font-medium uppercase tracking-[0.06em] text-[#8C8C85]">
+                  {groupType} ({list.length})
                 </h3>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-1.5">
                   {list.map((cat) => (
                     <span
                       key={cat._id}
-                      className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-sm text-slate-700"
+                      className="inline-flex items-center gap-2 rounded-md border border-[#E4E4DF] bg-white px-2.5 py-1 text-[12.5px] text-[#141413]"
                     >
                       <span
-                        className="h-2.5 w-2.5 rounded-full"
-                        style={{ backgroundColor: cat.color || '#6366f1' }}
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: cat.color || '#5C5C57' }}
                       />
                       <span>{cat.name}</span>
                       {!cat.isDefault && (
@@ -169,9 +173,9 @@ const CategoryModal = ({ isOpen, onClose }) => {
                           type="button"
                           aria-label={`Delete ${cat.name}`}
                           onClick={() => handleDelete(cat)}
-                          className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                          className="text-[#8C8C85] hover:text-[#BE123C] cursor-pointer"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-3 w-3" />
                         </button>
                       )}
                     </span>
