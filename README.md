@@ -6,6 +6,15 @@ BudgetBuddy helps individuals track monthly income and categorized expenses, enf
 
 ---
 
+## Live Deployment
+
+- **Frontend (Vercel):** https://budgetbuddy-drab.vercel.app
+- **Backend API (Render):** https://budgetbuddy-api-l2qc.onrender.com
+- **API Health Check:** https://budgetbuddy-api-l2qc.onrender.com/api/health
+- **GitHub Repository:** https://github.com/dengelASAD/budgetbuddy
+
+---
+
 ## Core Features
 
 - **JWT Authentication & Protected Routes:** Secure registration and login (`bcryptjs` password hashing + signed JWTs), persistent session hydration via `AuthContext`, global `401` session-expiry handling, and `PrivateRoute` / `PublicRoute` navigation guards.
